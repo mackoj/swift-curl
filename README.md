@@ -11,7 +11,7 @@ Convert Foundation's `URLRequest` into **safe, executable `curl` commands**.
 
 `swift-curl` turns a request into a typed `CURLCommand` that you can inspect or change, then renders it as a shell command. It does not wrap `libcurl` and it is not an HTTP client.
 
-- **Swift 6** language mode, `Sendable` throughout, typed throws, no warnings.
+- **Swift 6** language mode, `Sendable` throughout, typed throws, no warnings, and [strict memory safety](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0458-strict-memory-safety.md): bytes are read through bounds-checked `Span`s, and each remaining `unsafe` step states its safety invariant.
 - **Foundation only**, no third-party dependencies. Runs on Apple platforms and Linux.
 - **Injection-safe**: every value is wrapped in single quotes, and embedded quotes are escaped as POSIX `'\''`. Double quotes are never used for quoting.
 - **Verified in real shells**: the test suite runs the generated commands in bash, sh/dash, zsh and ksh, and checks the exact argv curl receives.
@@ -28,7 +28,9 @@ Convert Foundation's `URLRequest` into **safe, executable `curl` commands**.
 .target(name: "MyTarget", dependencies: [.product(name: "SwiftCURL", package: "swift-curl")]),
 ```
 
-Requires Swift 6.0+. Platforms: macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+, and Linux.
+Requires Swift 6.2+ (Xcode 26+). Platforms: macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+, and Linux.
+
+Swift 6.2 is the minimum since the release after 0.3.1: the package builds with strict memory safety (SE-0458), and reads bytes through `Span` (SE-0447) and writes them through `OutputSpan` (SE-0485), which first ship in Swift 6.2 and back-deploy to the platforms above. The API is unchanged; projects still on Swift 6.0 or 6.1 can stay on 0.3.1.
 
 ## Usage
 

@@ -30,7 +30,8 @@ enum Fixtures {
   static let jsonText: String = {
     let record =
       #"{"id":%d,"name":"O'Brien été 中文","note":"costs $5 `now`","tags":["a","b"]},"#
-    let records = (0..<10_000).map { String(format: record, $0) }
+    // Safe: `record` has one `%d` conversion and gets one `Int` (`String(format:)` takes C varargs, SE-0458).
+    let records = (0..<10_000).map { unsafe String(format: record, $0) }
     return "[" + records.joined() + "{}]"
   }()
 
@@ -116,7 +117,9 @@ enum Fixtures {
 }
 
 let benchmarks: @Sendable () -> Void = {
-  Benchmark.defaultConfiguration = .init(
+  // `defaultConfiguration` is package-benchmark's `nonisolated(unsafe)` global. Safe: the benchmark runner calls
+  // this closure once, on one thread, before running any benchmark.
+  unsafe Benchmark.defaultConfiguration = .init(
     metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
     // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
     timeUnits: .microseconds,

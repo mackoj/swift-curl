@@ -18,8 +18,10 @@ behaviour change:
 ## Build and test
 - `swift build --build-tests` and `swift test`; one test with `swift test --filter <Suite>/<test>`. The shell
   round-trip tests run each command in every POSIX shell installed (bash, sh/dash, zsh, ksh).
-- CI (`.github/workflows/ci.yml`) runs Linux on Swift 6.0 and 6.1 and macOS, with warnings as errors: code must
-  compile on 6.0 and without Apple-only Foundation.
+- CI (`.github/workflows/ci.yml`) runs Linux on Swift 6.2 and 6.4 and macOS. Every first-party target builds with
+  `strictSettings` (`Package.swift`): strict memory safety and warnings as errors. Code must compile on 6.2 and
+  without Apple-only Foundation. Unsafe operations stay in `Sources/SwiftCURL/Spans.swift` (plus the two calls it
+  names), each marked `unsafe` with its safety invariant; the rest of the library reads bytes through `Span`.
 - Architecture rules: `swift test --package-path Architecture` (macOS only) runs the mechanical part of
   `CODING_STANDARDS.md` as [swift-llm-check](https://github.com/mackoj/swift-llm-check) rules, listed in
   `docs/architecture-rules.md`. A failure prints the rule, why it exists and how to fix it: fix the code, never add a

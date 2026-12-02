@@ -1,4 +1,4 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 import PackageDescription
 
 // swift-curl's benchmarks, on ordo-one/package-benchmark (https://www.swift.org/blog/benchmarks/). A separate
@@ -19,13 +19,26 @@ let package = Package(
         .product(name: "SwiftCURL", package: "swift-curl"),
       ],
       path: "Benchmarks/SwiftCURLBenchmarks",
+      swiftSettings: strictSettings,
       plugins: [
         .plugin(name: "BenchmarkPlugin", package: "package-benchmark")
       ]
     ),
     // Reads two `benchmark --format markdown` outputs and prints each benchmark's p50 before and after.
-    .executableTarget(name: "p50", path: "Tools/P50"),
+    .executableTarget(name: "p50", path: "Tools/P50", swiftSettings: strictSettings),
     // Reads an exported Time Profiler table and prints the hottest functions (scripts/profile.sh).
-    .executableTarget(name: "hotspots", path: "Tools/Hotspots"),
-  ]
+    .executableTarget(name: "hotspots", path: "Tools/Hotspots", swiftSettings: strictSettings),
+  ],
+  swiftLanguageModes: [.v6]
 )
+
+/// The library's settings (see the root `Package.swift`), for the first-party targets here.
+var strictSettings: [SwiftSetting] {
+  [
+    .strictMemorySafety(),
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .treatAllWarnings(as: .error),
+  ]
+}

@@ -1,4 +1,5 @@
 import LLMCheck
+import SwiftParser
 import SwiftSyntax
 
 /// The detectors, separate from the codebase so `DetectorTests` can run them on snippets.
