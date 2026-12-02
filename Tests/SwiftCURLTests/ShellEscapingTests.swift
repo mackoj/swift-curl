@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SwiftCURL
@@ -47,5 +48,40 @@ struct ShellEscapingTests {
   @Test(arguments: ["", "-", "--", "X", "--$(id)", "-X;", "--a b", "---x", "-é"])
   func nonPlainFlags(flag: String) {
     #expect(!ShellEscaping.isPlainFlag(flag))
+  }
+
+  // `quote` reads the value through a `Span` (Spans.swift). These cover its two writers, one copy for a value with
+  // no `'` and the output span for one with, against the escaping spelled out by hand, on large and bridged input.
+
+  @Test(arguments: [0, 1, 7, 64 * 1024])
+  func quoteMatchesReferenceAtEverySize(quoteEvery: Int) {
+    var value = ""
+    for index in 0..<20_000 {
+      value += "aé😀$`\\\n"
+      if quoteEvery > 0, index % quoteEvery == 0 { value += "'" }
+    }
+    let reference = "'" + value.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+    #expect(ShellEscaping.quote(value) == reference)
+  }
+
+  #if canImport(Darwin)
+    // Short values and, past 64 bytes, the run-copying path.
+    @Test(arguments: [
+      "plain", "it's", "", "é'😀", String(repeating: "é'x\u{301}", count: 100),
+      String(repeating: "abc", count: 100),
+    ])
+    func quoteReadsBridgedStrings(value: String) {
+      let bridged = NSString(string: value) as String
+      #expect(ShellEscaping.quote(bridged) == ShellEscaping.quote(value))
+    }
+  #endif
+
+  @Test func substitutionSegmentsAreQuotedFromTheSpan() throws {
+    let key = try #require(ShellSubstitution(literal: "k3y", variable: "KEY"))
+    #expect(ShellEscaping.quote("k3y", substituting: [key]) == #""$KEY""#)
+    #expect(ShellEscaping.quote("a'k3y'b", substituting: [key]) == #"'a'\'''"$KEY"''\''b'"#)
+    #expect(ShellEscaping.quote("é k3yk3y 😀", substituting: [key]) == #"'é '"$KEY""$KEY"' 😀'"#)
+    // A literal cut off by the end of the value does not match.
+    #expect(ShellEscaping.quote("xk3", substituting: [key]) == "'xk3'")
   }
 }

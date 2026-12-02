@@ -19,43 +19,98 @@ public enum ShellEscaping {
   ///   containing NUL; binary payloads are routed through standard input
   ///   instead (see ``CURLConversionOptions/BinaryBodyStrategy``).
   public static func quote(_ value: String) -> String {
-    if let quoted = value.utf8.withContiguousStorageIfAvailable(quote) { return quoted }
-    return Array(value.utf8).withUnsafeBufferPointer(quote)
+    value.withUTF8Span { bytes in
+      // A short value is written byte by byte into one allocation; a long one
+      // is copied a run at a time.
+      bytes.count <= 64 ? quote(bytes) : quote(value, bytes)
+    }
   }
 
   /// Quotes valid UTF-8. `'` is ASCII, so it is never part of a multi-byte
   /// sequence: replacing that byte keeps the text valid and changes nothing
   /// else, scalar for scalar.
-  static func quote(_ bytes: UnsafeBufferPointer<UInt8>) -> String {
+  static func quote(_ bytes: Span<UInt8>) -> String {
+    quote(bytes, quotes: count(of: UInt8(ascii: "'"), in: bytes))
+  }
+
+  private static func count(of byte: UInt8, in bytes: Span<UInt8>) -> Int {
+    var count = 0
+    var index = 0
+    while index < bytes.count {
+      if bytes[index] == byte { count += 1 }
+      index += 1
+    }
+    return count
+  }
+
+  /// ``quote(_:)-(Span<UInt8>)`` with the number of `'` in `bytes` known.
+  /// Without `delimited`, only the escaped text, without the outer quotes.
+  private static func quote(
+    _ bytes: Span<UInt8>, quotes: Int, delimited: Bool = true
+  ) -> String {
     let quote = UInt8(ascii: "'")
-    var quotes = 0
-    for byte in bytes where byte == quote { quotes += 1 }
     // Each `'` becomes the four bytes `'\''`.
-    return String(unsafeUninitializedCapacity: bytes.count + 2 + 3 * quotes) { buffer in
-      buffer[0] = quote
-      var count = 1
-      if quotes == 0 {
-        if let base = bytes.baseAddress {
-          (buffer.baseAddress! + 1).initialize(from: base, count: bytes.count)
-        }
-        count += bytes.count
-      } else {
-        for byte in bytes {
-          if byte == quote {
-            buffer[count] = quote
-            buffer[count + 1] = UInt8(ascii: "\\")
-            buffer[count + 2] = quote
-            buffer[count + 3] = quote
-            count += 4
-          } else {
-            buffer[count] = byte
-            count += 1
-          }
+    return String(utf8Capacity: bytes.count + (delimited ? 2 : 0) + 3 * quotes) { output in
+      if delimited { output.append(quote) }
+      var index = 0
+      while index < bytes.count {
+        let byte = bytes[index]
+        index += 1
+        if byte == quote {
+          output.append(quote)
+          output.append(UInt8(ascii: "\\"))
+          output.append(quote)
+          output.append(quote)
+        } else {
+          output.append(byte)
         }
       }
-      buffer[count] = quote
-      return count + 1
+      if delimited { output.append(quote) }
     }
+  }
+
+  /// Quotes `value`, whose UTF-8 is `bytes`, a block of about 64 KB at a time.
+  /// A block with few `'`s is copied a run between `'`s at a time; a block
+  /// dense with them, where runs are short, is written byte by byte. A `'` is
+  /// ASCII and blocks end on scalar boundaries, so every piece is whole scalars.
+  private static func quote(_ value: String, _ bytes: Span<UInt8>) -> String {
+    let quote = UInt8(ascii: "'")
+    // Native storage, so an offset into its UTF-8 is an index in O(1).
+    var value = value
+    value.makeContiguousUTF8()
+    let utf8 = value.utf8
+    var quoted = "'"
+    // Each `'` inside adds three bytes (`'\''`); the string grows if they don't fit.
+    quoted.reserveCapacity(bytes.count + 2)
+    var blockStart = 0
+    while blockStart < bytes.count {
+      var blockEnd = min(blockStart + 65_536, bytes.count)
+      // Never end a block before a UTF-8 continuation byte (`10xxxxxx`).
+      while blockEnd < bytes.count, bytes[blockEnd] & 0xC0 == 0x80 { blockEnd += 1 }
+      let block = bytes.extracting(blockStart..<blockEnd)
+      // Density from the block's first 1 KB: more than one `'` in 32
+      // bytes makes a run copy cost more than writing the bytes one by one.
+      let sample = block.extracting(0..<min(1024, block.count))
+      if count(of: quote, in: sample) * 32 > sample.count {
+        quoted += self.quote(block, quotes: count(of: quote, in: block), delimited: false)
+      } else {
+        var runStart = utf8.index(utf8.startIndex, offsetBy: blockStart)
+        var offset = 0
+        while offset < block.count {
+          if block[offset] == quote {
+            let runEnd = utf8.index(utf8.startIndex, offsetBy: blockStart + offset)
+            quoted += Substring(utf8[runStart..<runEnd])
+            quoted += #"'\''"#
+            runStart = utf8.index(after: runEnd)
+          }
+          offset += 1
+        }
+        quoted += Substring(utf8[runStart..<utf8.index(utf8.startIndex, offsetBy: blockEnd)])
+      }
+      blockStart = blockEnd
+    }
+    quoted += "'"
+    return quoted
   }
 
   /// Quotes `value` as one shell word, writing each occurrence of a
@@ -159,34 +214,37 @@ struct Substituter {
   var isEmpty: Bool { patterns.isEmpty }
 
   /// The longest literal at `index`, then the first given.
-  func match(in bytes: UnsafeBufferPointer<UInt8>, at index: Int) -> (length: Int, word: String)? {
+  func match(in bytes: Span<UInt8>, at index: Int) -> (length: Int, word: String)? {
     guard startsPattern[Int(bytes[index])] else { return nil }
     var match: (length: Int, word: String)?
     for pattern in patterns
     where pattern.bytes.count > (match?.length ?? 0)
       && bytes.count - index >= pattern.bytes.count
-      && UnsafeBufferPointer(rebasing: bytes[index..<(index + pattern.bytes.count)])
-        .elementsEqual(pattern.bytes)
+      && Self.bytes(bytes, at: index, equal: pattern.bytes)
     {
       match = (pattern.bytes.count, pattern.word)
     }
     return match
   }
 
-  /// ``ShellEscaping/quote(_:substituting:)``.
-  func quote(_ value: String) -> String {
-    if let quoted = value.utf8.withContiguousStorageIfAvailable(quote) { return quoted }
-    return Array(value.utf8).withUnsafeBufferPointer(quote)
+  private static func bytes(_ bytes: Span<UInt8>, at index: Int, equal pattern: [UInt8]) -> Bool {
+    for offset in pattern.indices where bytes[index + offset] != pattern[offset] { return false }
+    return true
   }
 
-  private func quote(_ bytes: UnsafeBufferPointer<UInt8>) -> String {
+  /// ``ShellEscaping/quote(_:substituting:)``.
+  func quote(_ value: String) -> String {
+    value.withUTF8Span(quote)
+  }
+
+  private func quote(_ bytes: Span<UInt8>) -> String {
     var result = ""
     var literalStart = 0
     var index = 0
     while index < bytes.count {
       if let match = match(in: bytes, at: index) {
         if literalStart < index {
-          result += ShellEscaping.quote(UnsafeBufferPointer(rebasing: bytes[literalStart..<index]))
+          result += ShellEscaping.quote(bytes.extracting(literalStart..<index))
         }
         result += match.word
         index += match.length
@@ -196,7 +254,7 @@ struct Substituter {
       }
     }
     if literalStart < bytes.count || result.isEmpty {
-      result += ShellEscaping.quote(UnsafeBufferPointer(rebasing: bytes[literalStart...]))
+      result += ShellEscaping.quote(bytes.extracting(literalStart...))
     }
     return result
   }

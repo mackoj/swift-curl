@@ -1,7 +1,8 @@
-import Foundation
-
 #if canImport(FoundationNetworking)
-  import FoundationNetworking
+  import Foundation
+  public import FoundationNetworking
+#else
+  public import Foundation
 #endif
 
 /// Converts a `URLRequest` into a ``CURLCommand``.
@@ -154,7 +155,8 @@ public struct CURLConverter: Sendable {
     let chunkSize = 64 * 1024
     var buffer = [UInt8](repeating: 0, count: chunkSize)
     while true {
-      let count = stream.read(&buffer, maxLength: chunkSize)
+      // Safe: `buffer` holds `chunkSize` bytes, and `read` writes at most `maxLength` of them.
+      let count = unsafe stream.read(&buffer, maxLength: chunkSize)
       if count < 0 {
         throw .bodyStreamReadFailed(stream.streamError?.localizedDescription ?? "unknown error")
       }
@@ -305,9 +307,10 @@ enum BodyText {
     // C0 controls and DEL are single bytes; C1 controls (U+0080–U+009F) are
     // 0xC2 followed by 0x80–0x9F, and 0xC2 only ever leads a scalar. Binary
     // data usually fails here within a few bytes, before any decoding.
-    let hasControl = data.withUnsafeBytes { bytes in
+    let hasControl = data.withBytesSpan { bytes in
       var previous: UInt8 = 0
-      for byte in bytes {
+      for index in bytes.indices {
+        let byte = bytes[index]
         switch byte {
         case 0x09, 0x0A, 0x0D: break
         case 0x00...0x1F, 0x7F: return true

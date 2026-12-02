@@ -163,8 +163,9 @@ extension String {
   init?<Bytes: Collection>(strictUTF8 bytes: Bytes) where Bytes.Element == UInt8 {
     // Decoding repairs invalid input, so it was valid exactly when nothing changed.
     let fast = bytes.withContiguousStorageIfAvailable { buffer -> String? in
-      let decoded = String(decoding: buffer, as: UTF8.self)
-      return decoded.utf8.elementsEqual(buffer) ? decoded : nil
+      // Safe: `buffer` is valid for this closure and only read here; the string copies its bytes.
+      let decoded = unsafe String(decoding: buffer, as: UTF8.self)
+      return unsafe decoded.utf8.elementsEqual(buffer) ? decoded : nil
     }
     switch fast {
     case .some(.some(let decoded)):

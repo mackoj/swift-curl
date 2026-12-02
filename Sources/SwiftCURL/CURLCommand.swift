@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// A strongly typed model of a `curl` invocation.
 ///
@@ -90,7 +90,7 @@ public struct CURLCommand: Sendable, Hashable, Codable, CustomStringConvertible 
           let parts = pieces.map { piece in
             switch piece {
             case .bytes(let bytes):
-              "printf '%s' " + ShellEscaping.quote(Data(bytes).base64EncodedString())
+              "printf '%s' " + ShellEscaping.quote(bytes.base64EncodedString())
                 + " | base64 --decode"
             case .variable(let word):
               "printf '%s' " + word
@@ -124,7 +124,7 @@ public struct CURLCommand: Sendable, Hashable, Codable, CustomStringConvertible 
   }
 
   private enum Piece {
-    case bytes(ArraySlice<UInt8>)
+    case bytes(Data)
     /// A substitution's ``ShellSubstitution/shellWord``.
     case variable(String)
   }
@@ -136,14 +136,13 @@ public struct CURLCommand: Sendable, Hashable, Codable, CustomStringConvertible 
     of standardInput: StandardInput, substituting substituter: Substituter
   ) -> [Piece]? {
     guard !substituter.isEmpty, let data = standardInput.data else { return nil }
-    let bytes = [UInt8](data)
-    return bytes.withUnsafeBufferPointer { buffer in
+    return data.withBytesSpan { bytes in
       var pieces: [Piece] = []
       var literalStart = 0
       var index = 0
-      while index < buffer.count {
-        if let match = substituter.match(in: buffer, at: index) {
-          if literalStart < index { pieces.append(.bytes(bytes[literalStart..<index])) }
+      while index < bytes.count {
+        if let match = substituter.match(in: bytes, at: index) {
+          if literalStart < index { pieces.append(.bytes(data.subdata(in: literalStart..<index))) }
           pieces.append(.variable(match.word))
           index += match.length
           literalStart = index
@@ -152,7 +151,9 @@ public struct CURLCommand: Sendable, Hashable, Codable, CustomStringConvertible 
         }
       }
       guard !pieces.isEmpty else { return nil }
-      if literalStart < buffer.count { pieces.append(.bytes(bytes[literalStart...])) }
+      if literalStart < bytes.count {
+        pieces.append(.bytes(data.subdata(in: literalStart..<bytes.count)))
+      }
       return pieces
     }
   }
