@@ -1,4 +1,8 @@
-import Foundation
+#if canImport(FoundationEssentials)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 /// Minimal, defensive parser for `multipart/form-data` bodies (RFC 7578).
 enum MultipartFormData {

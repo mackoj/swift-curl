@@ -13,11 +13,38 @@ let package = Package(
   products: [
     .library(name: "SwiftCURL", targets: ["SwiftCURL"])
   ],
+  traits: [
+    .default(enabledTraits: []),
+    .trait(name: "URLRequest", description: "Convert Foundation URLRequest values."),
+    .trait(name: "HTTPRequest", description: "Convert swift-http-types HTTPRequest values."),
+  ],
+  dependencies: [
+    .package(url: "https://github.com/apple/swift-http-types", from: "1.5.1"),
+  ],
   targets: [
-    .target(name: "SwiftCURL", swiftSettings: strictSettings),
+    .target(
+      name: "SwiftCURL",
+      dependencies: [
+        .product(
+          name: "HTTPTypes",
+          package: "swift-http-types",
+          condition: .when(traits: ["HTTPRequest"])
+        )
+      ],
+      swiftSettings: [
+        .define("SWIFT_CURL_URLREQUEST", .when(traits: ["URLRequest"]))
+      ] + strictSettings
+    ),
     .testTarget(
       name: "SwiftCURLTests",
-      dependencies: ["SwiftCURL"],
+      dependencies: [
+        "SwiftCURL",
+        .product(
+          name: "HTTPTypes",
+          package: "swift-http-types",
+          condition: .when(traits: ["HTTPRequest"])
+        )
+      ],
       swiftSettings: strictSettings
     ),
   ],

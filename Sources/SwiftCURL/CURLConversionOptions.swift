@@ -1,4 +1,4 @@
-/// Options controlling how a `URLRequest` is converted into a ``CURLCommand``.
+/// Options controlling how an HTTP request is converted into a ``CURLCommand``.
 public struct CURLConversionOptions: Sendable, Hashable {
   // MARK: - Nested types
 
@@ -29,7 +29,7 @@ public struct CURLConversionOptions: Sendable, Hashable {
     case throwError
   }
 
-  /// How a request whose body is provided through `httpBodyStream` is handled.
+  /// How a `URLRequest` whose body is provided through `httpBodyStream` is handled.
   public enum BodyStreamStrategy: Sendable, Hashable {
     /// Throw ``CURLConversionError/bodyStreamNotSupported``.
     case throwError
@@ -97,7 +97,7 @@ public struct CURLConversionOptions: Sendable, Hashable {
   public var followRedirects: Bool = false
   /// Emit `--compressed` (URLSession transparently decompresses responses).
   public var compressed: Bool = false
-  /// Emit `--max-time <request.timeoutInterval>`.
+  /// Emit `--max-time` using the request's timeout interval, when available.
   public var includeTimeout: Bool = false
   /// Options appended after everything derived from the request.
   public var additionalOptions: [CURLOption] = []

@@ -1,15 +1,29 @@
-#if canImport(FoundationNetworking)
-  import Foundation
-  public import FoundationNetworking
+#if canImport(FoundationEssentials)
+  import FoundationEssentials
+  #if SWIFT_CURL_URLREQUEST
+    #if canImport(FoundationNetworking)
+      import Foundation
+      public import FoundationNetworking
+    #else
+      public import Foundation
+    #endif
+  #endif
+#elseif SWIFT_CURL_URLREQUEST
+  #if canImport(FoundationNetworking)
+    import Foundation
+    public import FoundationNetworking
+  #else
+    public import Foundation
+  #endif
 #else
-  public import Foundation
+  import Foundation
 #endif
 
-/// Converts a `URLRequest` into a ``CURLCommand``.
+/// Converts ``CURLRequest`` values into a ``CURLCommand``.
 ///
 /// ```swift
 /// let converter = CURLConverter(options: .logging)
-/// let command = try converter.command(for: request)
+/// let command = try converter.command(for: curlRequest)
 /// print(command.render(.multiline))
 /// ```
 public struct CURLConverter: Sendable {
@@ -19,26 +33,41 @@ public struct CURLConverter: Sendable {
     self.options = options
   }
 
-  /// Converts `request` into a ``CURLCommand``.
+  #if SWIFT_CURL_URLREQUEST
+  /// Converts a `URLRequest` into a ``CURLCommand``.
   public func command(for request: URLRequest) throws(CURLConversionError) -> CURLCommand {
     guard let url = request.url else { throw .missingURL }
-    let urlString = url.absoluteString
+    return try command(
+      for: CURLRequest(
+        url: url.absoluteString,
+        method: request.httpMethod ?? "GET",
+        headerFields: (request.allHTTPHeaderFields ?? [:]).map {
+          CURLHeaderField(name: $0.key, value: $0.value)
+        },
+        body: try resolveBody(of: request),
+        timeoutInterval: request.timeoutInterval
+      )
+    )
+  }
+  #endif
 
-    let method = request.httpMethod ?? "GET"
+  /// Converts a request description into a ``CURLCommand``.
+  ///
+  /// Use this overload to adapt request types that do not have a built-in adapter.
+  public func command(for request: CURLRequest) throws(CURLConversionError) -> CURLCommand {
+    let urlString = request.url
+    let method = request.method
     guard HTTPToken.isValid(method) else { throw .invalidHTTPMethod(method) }
 
-    // Headers, sorted for deterministic output. Each name is lowercased once,
-    // and each field copied to native UTF-8 once: on Apple platforms the
-    // dictionary holds bridged strings, which are slow to read repeatedly.
-    let headerFields = request.allHTTPHeaderFields ?? [:]
-    let hasHeaders = !headerFields.isEmpty || !options.additionalCookies.isEmpty
+    // Headers, sorted for deterministic output.
+    let hasHeaders = !request.headerFields.isEmpty || !options.additionalCookies.isEmpty
     let excluded = hasHeaders ? Set(options.excludedHeaders.map { $0.lowercased() }) : []
     let redacted = hasHeaders ? Set(options.redactedHeaders.map { $0.lowercased() }) : []
     var headers: [(name: String, value: String)] = []
     var cookieValues: [String] = []
     var fields: [HeaderField] = []
-    for (name, value) in headerFields {
-      fields.append(HeaderField(name: name, value: value))
+    for field in request.headerFields {
+      fields.append(HeaderField(name: field.name, value: field.value))
     }
     fields.sort(by: HeaderField.precedes)
     for field in fields {
@@ -54,7 +83,7 @@ public struct CURLConverter: Sendable {
     }
 
     // Body.
-    let body = try resolveBody(of: request)
+    let body = request.body
     let contentType = fields.first { $0.lowercased == "content-type" }?.value
     let bodyPlan = try plan(body: body, method: method, contentType: contentType)
     if !bodyPlan.droppedHeaders.isEmpty {
@@ -102,7 +131,9 @@ public struct CURLConverter: Sendable {
 
     if options.followRedirects { result.append(.location) }
     if options.compressed { result.append(.compressed) }
-    if options.includeTimeout { result.append(.maxTime(request.timeoutInterval)) }
+    if options.includeTimeout, let timeoutInterval = request.timeoutInterval {
+      result.append(.maxTime(timeoutInterval))
+    }
     result.append(contentsOf: options.additionalOptions)
 
     return CURLCommand(
@@ -138,6 +169,7 @@ public struct CURLConverter: Sendable {
     var droppedHeaders: [String] = []
   }
 
+  #if SWIFT_CURL_URLREQUEST
   private func resolveBody(of request: URLRequest) throws(CURLConversionError) -> Data? {
     if let body = request.httpBody { return body }
     guard let stream = request.httpBodyStream else { return nil }
@@ -166,6 +198,7 @@ public struct CURLConverter: Sendable {
     }
     return data
   }
+  #endif
 
   private func plan(
     body: Data?, method: String, contentType: String?

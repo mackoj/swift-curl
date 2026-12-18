@@ -7,12 +7,13 @@
 **[Architecture rules](docs/architecture-rules.md)** ·
 **[Releases](https://github.com/mackoj/swift-curl/releases)**
 
-Convert Foundation's `URLRequest` into **safe, executable `curl` commands**.
+Convert Foundation's `URLRequest` or swift-http-types' `HTTPRequest` into **safe, executable `curl` commands**.
 
 `swift-curl` turns a request into a typed `CURLCommand` that you can inspect or change, then renders it as a shell command. It does not wrap `libcurl` and it is not an HTTP client.
 
 - **Swift 6** language mode, `Sendable` throughout, typed throws, no warnings, and [strict memory safety](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0458-strict-memory-safety.md): bytes are read through bounds-checked `Span`s, and each remaining `unsafe` step states its safety invariant.
-- **Foundation only**, no third-party dependencies. Runs on Apple platforms and Linux.
+- **Request adapters are opt-in.** The shared core uses FoundationEssentials; the `URLRequest` trait adds full
+  Foundation, and the `HTTPRequest` trait adds swift-http-types.
 - **Injection-safe**: every value is wrapped in single quotes, and embedded quotes are escaped as POSIX `'\''`. Double quotes are never used for quoting.
 - **Verified in real shells**: the test suite runs the generated commands in bash, sh/dash, zsh and ksh, and checks the exact argv curl receives.
 - **Guarded by rules**: [architecture rules](docs/architecture-rules.md) fail the build if any code but `ShellEscaping` writes quoting, or a `$` appears outside `ShellSubstitution`.
@@ -20,17 +21,24 @@ Convert Foundation's `URLRequest` into **safe, executable `curl` commands**.
 
 ## Installation
 
-```swift
-.package(url: "https://github.com/mackoj/swift-curl.git", from: "0.3.1"),
-```
+Select the request type explicitly in the package dependency. No adapter is enabled by default, so existing
+`URLRequest` call sites must opt in:
 
 ```swift
-.target(name: "MyTarget", dependencies: [.product(name: "SwiftCURL", package: "swift-curl")]),
+.package(url: "https://github.com/mackoj/swift-curl.git", from: "0.4.0", traits: ["URLRequest"]),
+```
+
+Use `traits: ["HTTPRequest"]` for HTTPTypes without full Foundation, or
+`traits: ["URLRequest", "HTTPRequest"]` for both adapters. Add the package product to the target as usual:
+
+```swift
+.product(name: "SwiftCURL", package: "swift-curl")
 ```
 
 Requires Swift 6.2+ (Xcode 26+). Platforms: macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+, and Linux.
 
-Swift 6.2 is the minimum since the release after 0.3.1: the package builds with strict memory safety (SE-0458), and reads bytes through `Span` (SE-0447) and writes them through `OutputSpan` (SE-0485), which first ship in Swift 6.2 and back-deploy to the platforms above. The API is unchanged; projects still on Swift 6.0 or 6.1 can stay on 0.3.1.
+The package builds with strict memory safety (SE-0458), and reads bytes through `Span` (SE-0447) and writes them
+through `OutputSpan` (SE-0485), which back-deploy to the platforms above.
 
 ## Usage
 
@@ -52,6 +60,37 @@ print(try request.curl(format: .multiline))
 
 // For logs: never throws; redacts credentials and omits binary or streamed bodies.
 logger.debug("\(request.curlDescription)")
+```
+
+### HTTPTypes requests
+
+Select only the `HTTPRequest` trait to avoid the Foundation URLRequest adapter:
+
+```swift
+import FoundationEssentials
+import HTTPTypes
+import SwiftCURL
+
+let request = HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/users")
+print(try request.curl(baseURL: URL(string: "https://api.example.com/v1")!))
+```
+
+`HTTPRequest` does not carry body bytes or a timeout. Pass `body:` and `timeoutInterval:` to `curlCommand` or `curl`
+when those values are needed.
+
+### Custom request types
+
+If neither adapter matches your request type, map it to ``CURLRequest`` and pass it to the core converter. This needs
+only FoundationEssentials:
+
+```swift
+let curlRequest = CURLRequest(
+  url: request.urlString,
+  method: request.method,
+  headerFields: request.headers.map { CURLHeaderField(name: $0.name, value: $0.value) },
+  body: request.body
+)
+let command = try CURLConverter().command(for: curlRequest)
 ```
 
 ### Working with the model
@@ -152,7 +191,10 @@ Presets: `.default` (faithful) and `.logging` (redacts `Authorization`, `Proxy-A
 ## Development
 
 ```bash
-swift test                                    # the library's tests
+swift test --traits URLRequest,HTTPRequest    # the library's tests
+swift build                                   # core without request adapters
+swift build --traits URLRequest               # URLRequest adapter only
+swift build --traits HTTPRequest              # HTTPRequest adapter only
 swift test --package-path Architecture        # architecture rules (macOS)
 swift package --package-path Benchmarks benchmark   # benchmarks (macOS 15, jemalloc)
 ```
