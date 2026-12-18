@@ -24,6 +24,7 @@
   --danger: #c2410c;
   --danger-soft: #fde8dc;
   --code-bg: #0f1612;
+  --code-border: transparent;
   --code-text: #e4ece6;
   --code-muted: #7f9186;
   --tok-key: #7ee2a8;
@@ -48,6 +49,7 @@
     --danger: #fb923c;
     --danger-soft: #3a2113;
     --code-bg: #080c0a;
+  --code-border: #212b25;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 28%);
   }
 }
@@ -64,6 +66,7 @@
   --danger: #fb923c;
   --danger-soft: #3a2113;
   --code-bg: #080c0a;
+  --code-border: #212b25;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 28%);
 }
 * { box-sizing: border-box; }
@@ -84,6 +87,11 @@ code, pre { font: 14px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 @media (max-width: 480px) { .wrap { padding: 0 16px; } }
 section { padding: 88px 0; }
 section + section { border-top: 1px solid var(--line); }
+section.tint { background: color-mix(in srgb, var(--surface-2) 55%, var(--bg)); }
+section.tint .feature, section.tint .table-scroll { background: var(--surface); }
+.feature { transition: border-color .15s, transform .15s; }
+.feature:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .feature, html { transition: none; scroll-behavior: auto; } .feature:hover { transform: none; } }
 h1, h2, h3 { line-height: 1.15; letter-spacing: -.02em; margin: 0; }
 h2 { font-size: clamp(28px, 4vw, 40px); }
 h3 { font-size: 19px; letter-spacing: -.01em; }
@@ -105,7 +113,7 @@ nav .links a:hover { color: var(--text); }
   background: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.5px) 0 0 / 22px 22px;
   mask-image: radial-gradient(ellipse 70% 60% at 70% 30%, #000 10%, transparent 75%);
 }
-.hero .grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+.hero .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 48px; align-items: center; }
 @media (max-width: 960px) { .hero .grid { grid-template-columns: 1fr; gap: 40px; } }
 .hero h1 { font-size: clamp(38px, 6vw, 62px); }
 .hero h1 em { font-style: normal; color: var(--accent); }
@@ -117,13 +125,16 @@ nav .links a:hover { color: var(--text); }
 .button:hover { filter: brightness(1.05); }
 .button svg { width: 18px; height: 18px; }
 
-.code { background: var(--code-bg); color: var(--code-text); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.code { background: var(--code-bg); color: var(--code-text); border: 1px solid var(--code-border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .code + .code { margin-top: 14px; }
 .code .bar { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid rgb(255 255 255 / 7%); color: var(--code-muted); font-size: 13px; }
 .code .bar i { width: 11px; height: 11px; border-radius: 50%; background: #2c3631; display: inline-block; }
 .code .bar span { margin-left: 8px; }
+.code .bar i:nth-child(1) { background: #4a3530; }
+.code .bar i:nth-child(2) { background: #4a4430; }
+.code .bar i:nth-child(3) { background: #30463a; }
 .code pre { margin: 0; padding: 18px 20px; overflow-x: auto; }
-.hero .code pre { font-size: 13.5px; }
+.hero .code pre { font-size: 13px; }
 .k { color: var(--tok-key); }
 .s { color: var(--tok-str); }
 .t { color: var(--tok-type); }
@@ -149,10 +160,22 @@ nav .links a:hover { color: var(--text); }
 .feature .icon svg { width: 22px; height: 22px; }
 .feature p { color: var(--muted); font-size: 15.5px; margin: 8px 0 0; }
 
-.examples { display: grid; grid-template-columns: 1fr; gap: 44px; margin-top: 44px; }
-.example { display: grid; grid-template-columns: 1fr 1.6fr; gap: 28px; align-items: start; }
-@media (max-width: 900px) { .example { grid-template-columns: 1fr; gap: 16px; } }
-.example p { color: var(--muted); font-size: 16px; margin: 10px 0 0; }
+.examples { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; margin-top: 52px; counter-reset: example; }
+.example { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 40px; align-items: start; counter-increment: example; }
+.example > * { min-width: 0; }
+.example-text { position: sticky; top: 84px; padding-top: 4px; }
+.example-text::before { content: counter(example, decimal-leading-zero); display: inline-grid; place-items: center; min-width: 34px; height: 26px; padding: 0 8px; margin-bottom: 14px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font: 600 13px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (max-width: 900px) {
+  .example { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .example-text { position: static; }
+}
+.example p { color: var(--muted); font-size: 16px; margin: 10px 0 0; max-width: 60ch; }
+.code .bar.out { border-top: 1px solid rgb(255 255 255 / 7%); background: rgb(255 255 255 / 2.5%); }
+.code .bar .lang { margin-left: 8px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 11.5px; }
+.code .bar.out .lang { margin-left: 0; color: var(--tok-key); }
+.copy { margin-left: auto; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--code-muted); background: transparent; border: 1px solid rgb(255 255 255 / 12%); border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+.copy:hover { color: var(--code-text); border-color: rgb(255 255 255 / 25%); }
+.copy:focus-visible { outline: 2px solid var(--tok-key); outline-offset: 2px; }
 
 .proof { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 44px; align-items: start; }
 @media (max-width: 900px) { .proof { grid-template-columns: 1fr; } }
@@ -278,7 +301,7 @@ print(<span class="k">try</span> request.curl())
   </div>
 </section>
 
-<section id="features">
+<section id="features" class="tint">
   <div class="wrap">
     <p class="eyebrow">What you get</p>
     <h2>A typed command, not a string.</h2>
@@ -331,20 +354,20 @@ print(<span class="k">try</span> request.curl())
     <h2>Real output, from the current release.</h2>
     <div class="examples">
       <div class="example">
-        <div>
+        <div class="example-text">
           <h3>Keep a token out of the command</h3>
           <p>Every occurrence of the literal, in the URL or any option value, becomes a double-quoted variable
             reference. The literal parts stay single-quoted, and the command runs once the variable is set.</p>
         </div>
         <div>
           <div class="code">
+            <div class="bar"><i></i><i></i><i></i><span class="lang">Swift</span></div>
 <pre><span class="k">var</span> request = <span class="t">URLRequest</span>(url: <span class="t">URL</span>(string: <span class="s">"https://api.example.com/users?key=s3cr3t"</span>)!)
 request.setValue(<span class="s">"Bearer s3cr3t"</span>, forHTTPHeaderField: <span class="s">"Authorization"</span>)
 
 <span class="k">let</span> token = <span class="t">ShellSubstitution</span>(literal: <span class="s">"s3cr3t"</span>, variable: <span class="s">"API_TOKEN"</span>)!
 print(<span class="k">try</span> request.curlCommand().render(.init(layout: .multiline(indentation: <span class="s">"  "</span>), substitutions: [token])))</pre>
-          </div>
-          <div class="code">
+            <div class="bar out"><span class="lang">Shell</span><button class="copy" type="button" aria-label="Copy shell command">Copy</button></div>
 <pre>curl <span class="s">'https://api.example.com/users?key='</span><span class="v">"$API_TOKEN"</span> \
   -H <span class="s">'Authorization: Bearer '</span><span class="v">"$API_TOKEN"</span></pre>
           </div>
@@ -352,32 +375,33 @@ print(<span class="k">try</span> request.curlCommand().render(.init(layout: .mul
       </div>
 
       <div class="example">
-        <div>
+        <div class="example-text">
           <h3>Encoded spellings too</h3>
           <p>HTTP Basic carries the credentials base64-encoded. Give the encoded text and its encoding: the command
             computes it from the plain value with POSIX tools, so curl receives the same bytes.</p>
         </div>
         <div>
           <div class="code">
+            <div class="bar"><i></i><i></i><i></i><span class="lang">Swift</span></div>
 <pre><span class="k">let</span> basic = <span class="t">Data</span>(<span class="s">"alice:s3cr3t"</span>.utf8).base64EncodedString()
 request.setValue(<span class="s">"Basic "</span> + basic, forHTTPHeaderField: <span class="s">"Authorization"</span>)
 <span class="k">let</span> credentials = <span class="t">ShellSubstitution</span>(literal: basic, variable: <span class="s">"CREDENTIALS"</span>, encoding: .base64)!
 print(<span class="k">try</span> request.curlCommand().render(.init(substitutions: [credentials])))</pre>
-          </div>
-          <div class="code">
+            <div class="bar out"><span class="lang">Shell</span><button class="copy" type="button" aria-label="Copy shell command">Copy</button></div>
 <pre>curl <span class="s">'https://api.example.com/me'</span> -H <span class="s">'Authorization: Basic '</span><span class="v">"$(printf %s "$CREDENTIALS" | base64 | tr -d '\n')"</span></pre>
           </div>
         </div>
       </div>
 
       <div class="example">
-        <div>
+        <div class="example-text">
           <h3>Log every request, safely</h3>
           <p>A never-throwing description built from the <code>.logging</code> preset: credentials redacted, binary and
             streamed bodies omitted.</p>
         </div>
         <div>
           <div class="code">
+            <div class="bar"><i></i><i></i><i></i><span class="lang">Swift</span></div>
 <pre>request.setValue(<span class="s">"Bearer eyJhbGciOi.secret"</span>, forHTTPHeaderField: <span class="s">"Authorization"</span>)
 request.setValue(<span class="s">"session=abc123"</span>, forHTTPHeaderField: <span class="s">"Cookie"</span>)
 logger.debug(<span class="s">"\(</span>request.curlDescription<span class="s">)"</span>)
@@ -387,18 +411,18 @@ logger.debug(<span class="s">"\(</span>request.curlDescription<span class="s">)"
       </div>
 
       <div class="example">
-        <div>
+        <div class="example-text">
           <h3>Binary bodies, byte for byte</h3>
           <p>A NUL byte can never be part of a shell argument, so binary data is piped into curl's standard input.</p>
         </div>
         <div>
           <div class="code">
+            <div class="bar"><i></i><i></i><i></i><span class="lang">Swift</span></div>
 <pre>request.httpMethod = <span class="s">"PUT"</span>
 request.setValue(<span class="s">"image/png"</span>, forHTTPHeaderField: <span class="s">"Content-Type"</span>)
 request.httpBody = <span class="t">Data</span>([<span class="t">0x89</span>, <span class="t">0x50</span>, <span class="t">0x4E</span>, <span class="t">0x47</span>, <span class="t">0x00</span>, <span class="t">0x0D</span>, <span class="t">0x0A</span>, <span class="t">0x1A</span>])
 print(<span class="k">try</span> request.curl(format: .multiline))</pre>
-          </div>
-          <div class="code">
+            <div class="bar out"><span class="lang">Shell</span><button class="copy" type="button" aria-label="Copy shell command">Copy</button></div>
 <pre>printf <span class="s">'%s'</span> <span class="s">'iVBORwANCho='</span> \
   | base64 --decode \
   | curl <span class="s">'https://api.example.com/upload'</span> \
@@ -410,13 +434,14 @@ print(<span class="k">try</span> request.curl(format: .multiline))</pre>
       </div>
 
       <div class="example">
-        <div>
+        <div class="example-text">
           <h3>Work with the model</h3>
           <p>Options for conversion, options for rendering, and the exact argv curl will see after the shell removes
             the quoting.</p>
         </div>
         <div>
           <div class="code">
+            <div class="bar"><i></i><i></i><i></i><span class="lang">Swift</span></div>
 <pre><span class="k">var</span> command = <span class="k">try</span> request.curlCommand(options: .init {
   $0.followRedirects = <span class="k">true</span>
   $0.compressed = <span class="k">true</span>
@@ -438,7 +463,7 @@ command.render(.init(layout: .multiline(indentation: <span class="s">"  "</span>
   </div>
 </section>
 
-<section id="proof">
+<section id="proof" class="tint">
   <div class="wrap">
     <p class="eyebrow">Proof, not promises</p>
     <h2>Run in real shells. Measured. Checked.</h2>
@@ -519,5 +544,19 @@ targets: [
   </div>
 </footer>
 
+<script>
+for (const button of document.querySelectorAll(".copy")) {
+  button.addEventListener("click", async () => {
+    const text = button.closest(".bar").nextElementSibling.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Select and copy";
+    }
+    setTimeout(() => { button.textContent = "Copy"; }, 1600);
+  });
+}
+</script>
 </body>
 </html>
