@@ -79,8 +79,8 @@ enum MultipartFormData {
 
     for line in headerText.components(separatedBy: "\r\n") where !line.isEmpty {
       guard let colon = line.firstIndex(of: ":") else { return nil }
-      let field = String(line[..<colon]).trimmingCharacters(in: .whitespaces)
-      let value = String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+      let field = trimOWS(line[..<colon])
+      let value = trimOWS(line[line.index(after: colon)...])
       switch field.lowercased() {
       case "content-disposition":
         let parameters = HeaderParameters.parse(value)
@@ -131,12 +131,12 @@ struct HeaderParameters {
     }
     segments.append(current)
 
-    let value = segments.first?.trimmingCharacters(in: .whitespaces) ?? ""
+    let value = segments.first.map(trimOWS) ?? ""
     var parameters: [String: String] = [:]
     for segment in segments.dropFirst() {
       guard let equals = segment.firstIndex(of: "=") else { continue }
-      let key = segment[..<equals].trimmingCharacters(in: .whitespaces).lowercased()
-      var raw = segment[segment.index(after: equals)...].trimmingCharacters(in: .whitespaces)
+      let key = trimOWS(segment[..<equals]).lowercased()
+      var raw = trimOWS(segment[segment.index(after: equals)...])
       if raw.count >= 2, raw.hasPrefix("\""), raw.hasSuffix("\"") {
         raw = unescapeQuoted(String(raw.dropFirst().dropLast()))
       }
@@ -160,6 +160,14 @@ struct HeaderParameters {
     }
     return result
   }
+}
+
+private func trimOWS(_ value: some StringProtocol) -> String {
+  let isOWS: (Character) -> Bool = { $0 == " " || $0 == "\t" }
+  guard let first = value.firstIndex(where: { !isOWS($0) }),
+    let last = value.lastIndex(where: { !isOWS($0) })
+  else { return "" }
+  return String(value[first...last])
 }
 
 extension String {

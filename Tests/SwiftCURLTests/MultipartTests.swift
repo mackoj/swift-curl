@@ -168,6 +168,15 @@ struct MultipartTests {
     #expect(parts[0].body.isEmpty)
   }
 
+  @Test func parserTrimsOptionalWhitespaceFromHeadersAndParameters() throws {
+    let data = Self.body([
+      (["Content-Disposition:\tform-data\t; name\t=\t\"title\"\t"], Array("value".utf8))
+    ])
+    let parts = try #require(MultipartFormData.parse(Array(data), boundary: Self.boundary))
+    #expect(parts[0].name == "title")
+    #expect(parts[0].body == Array("value".utf8))
+  }
+
   @Test func parserRejectsUnterminatedBody() {
     let data = Data(utf8: "--\(Self.boundary)\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nvalue")
     #expect(MultipartFormData.parse(Array(data), boundary: Self.boundary) == nil)
