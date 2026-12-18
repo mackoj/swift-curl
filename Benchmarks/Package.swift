@@ -8,7 +8,7 @@ let package = Package(
   name: "Benchmarks",
   platforms: [.macOS(.v15)],
   dependencies: [
-    .package(name: "swift-curl", path: ".."),
+    .package(name: "swift-curl", path: "..", traits: ["URLRequest"]),
     .package(url: "https://github.com/ordo-one/package-benchmark.git", from: "1.38.0"),
   ],
   targets: [

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>swift-curl · URLRequest to safe curl</title>
-<meta name="description" content="A Swift library that converts Foundation's URLRequest into curl commands that are safe to paste into any POSIX shell: every value single-quoted, secrets kept out as shell variables, binary bodies piped byte-exact. Swift 6, Sendable, Apple platforms and Linux, no dependencies.">
-<meta property="og:title" content="swift-curl · URLRequest to safe curl">
-<meta property="og:description" content="Turn any URLRequest into a curl command you can paste into bash, zsh, sh or ksh without anything being expanded. Typed model, secret substitution, byte-exact binary bodies. Swift 6, no dependencies.">
+<title>swift-curl · HTTP requests to safe curl</title>
+<meta name="description" content="A Swift library that converts URLRequest, swift-http-types HTTPRequest or custom request values into curl commands safe to paste into any POSIX shell. Select only the request adapter you need.">
+<meta property="og:title" content="swift-curl · HTTP requests to safe curl">
+<meta property="og:description" content="Convert URLRequest, HTTPRequest or custom request values into safe curl commands. Choose request adapters with SwiftPM traits.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23178a52'/%3E%3Cpath d='M8 11l5 5-5 5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 22h8' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -202,10 +202,10 @@ footer a { color: var(--muted); }
       <ul class="pills">
         <li>Swift 6</li>
         <li>Apple platforms + Linux</li>
-        <li>No dependencies</li>
+        <li>Opt-in request adapters</li>
       </ul>
-      <h1><code style="all: unset">URLRequest</code> in,<br><em>safe curl</em> out.</h1>
-      <p class="lead">swift-curl turns any Foundation request into a curl command you can paste into bash, zsh, sh or ksh,
+      <h1><code style="all: unset">HTTP request</code> in,<br><em>safe curl</em> out.</h1>
+      <p class="lead">swift-curl turns Foundation <code>URLRequest</code>, HTTPTypes <code>HTTPRequest</code> or your custom request type into a curl command you can paste into bash, zsh, sh or ksh,
         and curl receives exactly the request you built. Quotes, <code>$</code>, backticks, newlines and binary bytes
         included. Nothing is ever expanded.</p>
       <div class="cta">
@@ -318,7 +318,7 @@ print(<span class="k">try</span> request.curl())
       <div class="feature">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z"/></svg></div>
         <h3>Swift 6, everywhere</h3>
-        <p><code>Sendable</code>, <code>Hashable</code> and <code>Codable</code> models, typed throws, Foundation only.
+        <p><code>Sendable</code>, <code>Hashable</code> and <code>Codable</code> models, typed throws, FoundationEssentials core.
           macOS, iOS, tvOS, watchOS, visionOS and Linux.</p>
       </div>
     </div>
@@ -477,12 +477,12 @@ command.render(.init(layout: .multiline(indentation: <span class="s">"  "</span>
 <section id="install">
   <div class="wrap">
     <p class="eyebrow">Install</p>
-    <h2>One package, no dependencies.</h2>
+    <h2>Choose only the request adapter you need.</h2>
     <div class="install">
       <div class="code">
         <div class="bar"><i></i><i></i><i></i><span>Package.swift</span></div>
 <pre>dependencies: [
-  .package(url: <span class="s">"https://github.com/mackoj/swift-curl.git"</span>, from: <span class="s">"0.3.1"</span>),
+  .package(url: <span class="s">"https://github.com/mackoj/swift-curl.git"</span>, from: <span class="s">"0.4.0"</span>, traits: [<span class="s">"URLRequest"</span>]),
 ],
 targets: [
   .target(name: <span class="s">"MyTarget"</span>, dependencies: [
@@ -499,6 +499,7 @@ targets: [
 <span class="k">let</span> line = request.curlDescription  <span class="c">// for logs</span></pre>
         </div>
         <p class="reqs">Swift 6.2 or later. macOS 13, iOS 16, tvOS 16, watchOS 9, visionOS 1, and Linux.
+          Select <code>HTTPRequest</code> for HTTPTypes without full Foundation, or map a custom request to <code>CURLRequest</code>.
           Read the <a href="https://github.com/mackoj/swift-curl#readme">README</a> for every conversion option and the
           full behaviour table.</p>
       </div>

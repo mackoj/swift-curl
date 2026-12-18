@@ -28,10 +28,14 @@ jobs:
           persist-credentials: false
       - name: Install extra shells
         run: apt-get update && apt-get install -y --no-install-recommends zsh ksh
-      - name: Build
-        run: swift build --build-tests
-      - name: Test
-        run: swift test
+      - name: Build without request adapters
+        run: swift build
+      - name: Build URLRequest adapter
+        run: swift build --traits URLRequest
+      - name: Build HTTPRequest adapter
+        run: swift build --traits HTTPRequest
+      - name: Build and test both adapters
+        run: swift test --traits URLRequest,HTTPRequest
 
   macos:
     name: macOS
@@ -41,10 +45,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build
-        run: swift build --build-tests
-      - name: Test
-        run: swift test
+      - name: Build without request adapters
+        run: swift build
+      - name: Build URLRequest adapter
+        run: swift build --traits URLRequest
+      - name: Build HTTPRequest adapter
+        run: swift build --traits HTTPRequest
+      - name: Build and test both adapters
+        run: swift test --traits URLRequest,HTTPRequest
       - name: Architecture rules
         run: swift test --package-path Architecture
       - name: Build benchmarks

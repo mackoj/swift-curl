@@ -1,9 +1,13 @@
-public import Foundation
+#if canImport(FoundationEssentials)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 /// A strongly typed model of a `curl` invocation.
 ///
 /// `CURLCommand` is the intermediate representation produced by
-/// ``CURLConverter`` (or ``Foundation/URLRequest/curlCommand(options:)``).
+/// ``CURLConverter`` or one of the request-type adapters' `curlCommand` methods.
 /// It can be inspected, modified, and finally rendered to a shell command
 /// string with ``render(_:)``.
 ///

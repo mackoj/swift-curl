@@ -1,9 +1,10 @@
-#if canImport(FoundationNetworking)
-  import Foundation
-  public import FoundationNetworking
-#else
-  public import Foundation
-#endif
+#if SWIFT_CURL_URLREQUEST
+  #if canImport(FoundationNetworking)
+    import Foundation
+    public import FoundationNetworking
+  #else
+    public import Foundation
+  #endif
 
 extension URLRequest {
   /// Converts the request into a typed ``CURLCommand``.
@@ -43,3 +44,4 @@ extension URLRequest {
     }
   }
 }
+#endif

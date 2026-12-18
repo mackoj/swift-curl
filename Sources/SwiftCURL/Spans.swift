@@ -1,4 +1,8 @@
-import Foundation
+#if canImport(FoundationEssentials)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 // The library's unsafe operations live in this file, apart from two one-line calls that take a buffer
 // pointer (`InputStream.read` in `CURLConverter`, `String(strictUTF8:)` in `MultipartFormData`). The code that

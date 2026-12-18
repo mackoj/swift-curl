@@ -1,4 +1,4 @@
-/// Errors thrown while converting a `URLRequest` into a ``CURLCommand``.
+/// Errors thrown while converting an HTTP request into a ``CURLCommand``.
 public enum CURLConversionError: Error, Sendable, Hashable, CustomStringConvertible {
   /// The request has no URL.
   case missingURL
@@ -13,7 +13,7 @@ public enum CURLConversionError: Error, Sendable, Hashable, CustomStringConverti
   /// The body is binary and ``CURLConversionOptions/BinaryBodyStrategy/throwError``
   /// was requested.
   case binaryBodyNotAllowed(byteCount: Int)
-  /// The request uses `httpBodyStream` and
+  /// The `URLRequest` uses `httpBodyStream` and
   /// ``CURLConversionOptions/BodyStreamStrategy/throwError`` was requested.
   case bodyStreamNotSupported
   /// The body stream produced more than the configured number of bytes.
