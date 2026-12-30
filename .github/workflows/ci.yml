@@ -36,6 +36,18 @@ jobs:
         run: swift build --traits HTTPRequest
       - name: Build and test both adapters
         run: swift test --traits URLRequest,HTTPRequest
+      - name: Test Swift Serialization
+        if: matrix.swift == '6.4'
+        env:
+          SWIFT_SERIALIZATION: "1"
+        run: swift test --traits URLRequest,HTTPRequest,Serialization
+      - name: Test Swift Serialization minimum
+        if: matrix.swift == '6.4'
+        env:
+          SWIFT_SERIALIZATION: "1"
+        run: |
+          swift package resolve swift-serialization --version 0.1.0
+          swift test --traits URLRequest,HTTPRequest,Serialization --filter SerializationTests
 
   macos:
     name: macOS

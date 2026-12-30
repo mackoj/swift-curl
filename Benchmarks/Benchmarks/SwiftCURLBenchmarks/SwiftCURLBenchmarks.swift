@@ -2,6 +2,11 @@ import Benchmark
 import Foundation
 import SwiftCURL
 
+#if SWIFT_CURL_BENCHMARK_SERIALIZATION
+  import Serialization
+  import SerializationJSON
+#endif
+
 /// Inputs shared by the benchmarks. Built once, outside the measured closures.
 enum Fixtures {
   static let token = "s3cr3t-0123456789abcdef"
@@ -126,6 +131,30 @@ let benchmarks: @Sendable () -> Void = {
     maxIterations: 1_000
   )
   let perOperation = Benchmark.Configuration(timeUnits: .nanoseconds, scalingFactor: .kilo)
+
+  #if SWIFT_CURL_BENCHMARK_SERIALIZATION
+    // Both decoders consume identical JSON, prepared outside the measured closures.
+    let model = try! Fixtures.manyHeaders.curlCommand()
+    let json = try! JSONEncoder().encode(model)
+    let jsonBytes = Array(json)
+    Benchmark("JSON encode command, Foundation", configuration: perOperation) { benchmark in
+      for _ in benchmark.scaledIterations { blackHole(try JSONEncoder().encode(model).count) }
+    }
+    Benchmark("JSON encode command, Serialization", configuration: perOperation) { benchmark in
+      for _ in benchmark.scaledIterations {
+        let output = try JSONSerializer().serialize(model)
+        blackHole(output.span.count)
+      }
+    }
+    Benchmark("JSON decode command, Foundation", configuration: perOperation) { benchmark in
+      for _ in benchmark.scaledIterations { blackHole(try JSONDecoder().decode(CURLCommand.self, from: json)) }
+    }
+    Benchmark("JSON decode command, Serialization", configuration: perOperation) { benchmark in
+      for _ in benchmark.scaledIterations {
+        blackHole(try JSONDeserializer().deserialize(CURLCommand.self, from: jsonBytes.span.bytes))
+      }
+    }
+  #endif
 
   // MARK: Conversion and rendering
 

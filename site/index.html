@@ -342,7 +342,7 @@ print(<span class="k">try</span> request.curl())
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z"/></svg></div>
         <h3>Swift 6, everywhere</h3>
         <p><code>Sendable</code>, <code>Hashable</code> and <code>Codable</code> models, typed throws, FoundationEssentials core.
-          macOS, iOS, tvOS, watchOS, visionOS and Linux.</p>
+          macOS, iOS, tvOS, watchOS, visionOS and Linux. Optional Swift Serialization conformances for command models.</p>
       </div>
     </div>
   </div>
@@ -527,6 +527,10 @@ targets: [
           Select <code>HTTPRequest</code> for HTTPTypes without full Foundation, or map a custom request to <code>CURLRequest</code>.
           Read the <a href="https://github.com/mackoj/swift-curl#readme">README</a> for every conversion option and the
           full behaviour table.</p>
+        <p class="reqs">For optional swift-serialization 0.1.x conformances (minimum 0.1.0), select the <code>Serialization</code>
+          trait and set <code>SWIFT_SERIALIZATION=1</code> for every resolve and build, including Xcode builds. This mode
+          requires Swift 6.4 and Apple deployment targets 27; default builds keep the requirements above.
+          <a href="https://github.com/mackoj/swift-curl#swift-serialization">Setup and JSON example</a>.</p>
       </div>
     </div>
   </div>

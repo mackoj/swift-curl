@@ -1,3 +1,7 @@
+#if SWIFT_CURL_SERIALIZATION_AVAILABLE
+  public import Serialization
+#endif
+
 /// Replaces every occurrence of a literal string in a rendered value with a
 /// reference to a shell variable, written as `"$NAME"`.
 ///
@@ -13,6 +17,8 @@
 /// The literal parts stay single-quoted and the reference is double-quoted, so
 /// the shell neither splits nor globs the variable's value. With the variable
 /// set to `literal`, curl receives exactly ``CURLCommand/arguments(flagStyle:)``.
+/// The `Serialization` trait adds the common serialization conformances;
+/// deserialization enforces the same validation as the initializer.
 ///
 /// When the request carries a value in an encoded spelling (HTTP Basic's
 /// base64, a percent-encoded query parameter), give the encoded spelling as the
@@ -23,11 +29,18 @@
 /// let token = ShellSubstitution(literal: "czNjcjN0", variable: "API_TOKEN", encoding: .base64)!
 /// // … '"$(printf %s "$API_TOKEN" | base64 | tr -d '\n')"'
 /// ```
+#if SWIFT_CURL_SERIALIZATION_AVAILABLE
+  @CommonSerializable
+#endif
 public struct ShellSubstitution: Sendable, Hashable, Codable {
   /// How the variable's value is turned into the text that replaces the
   /// literal. Each case is a fixed shell pipeline over `"$NAME"`, built only
   /// from POSIX tools (`printf`, `base64`, `tr`, `od`, `awk`); none takes free
-  /// text, so a substitution can't inject shell code.
+  /// text, so a substitution can't inject shell code. The `Serialization`
+  /// trait adds the common serialization conformances.
+  #if SWIFT_CURL_SERIALIZATION_AVAILABLE
+    @CommonSerializable
+  #endif
   public enum Encoding: String, Sendable, Hashable, Codable, CaseIterable {
     /// The value as is: `"$NAME"`.
     case raw
