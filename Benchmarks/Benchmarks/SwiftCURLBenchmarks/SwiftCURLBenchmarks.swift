@@ -117,9 +117,7 @@ enum Fixtures {
 }
 
 let benchmarks: @Sendable () -> Void = {
-  // `defaultConfiguration` is package-benchmark's `nonisolated(unsafe)` global. Safe: the benchmark runner calls
-  // this closure once, on one thread, before running any benchmark.
-  unsafe Benchmark.defaultConfiguration = .init(
+  Benchmark.defaultConfiguration = .init(
     metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
     // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
     timeUnits: .microseconds,
