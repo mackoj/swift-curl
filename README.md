@@ -111,7 +111,7 @@ command.render(.init(layout: .multiline(indentation: "    "), flagStyle: .long))
 
 ### Swift Serialization
 
-The optional `Serialization` trait adds swift-serialization 0.1.0 `CommonSerializable` and
+The optional `Serialization` trait adds swift-serialization 0.1.x (minimum 0.1.0) `CommonSerializable` and
 `CommonDeserializable` conformances to those four models and their nested model types. It uses the same JSON
 representation as `Codable`; older render options and substitutions retain their decoding defaults. Invalid
 substitutions are rejected on deserialization. Serialized commands and substitutions may contain secrets: protect
@@ -124,7 +124,7 @@ without it the normal Swift 6.2 and deployment requirements remain unchanged. Se
 the process launching Xcode as well as command-line tools. Selecting the trait without the switch is an error.
 
 Add `"Serialization"` to the `swift-curl` dependency's traits. To use the JSON format, add
-`.package(url: "https://github.com/swiftlang/swift-serialization", exact: "0.1.0")` and the
+`.package(url: "https://github.com/swiftlang/swift-serialization", .upToNextMinor(from: "0.1.0"))` and the
 `Serialization` and `SerializationJSON` products to your target. For example:
 
 ```swift

@@ -3,7 +3,7 @@ import PackageDescription
 
 let serializationEnabled = Context.environment["SWIFT_SERIALIZATION"] == "1"
 let serializationPackages: [Package.Dependency] = serializationEnabled
-  ? [.package(url: "https://github.com/swiftlang/swift-serialization", exact: "0.1.0")]
+  ? [.package(url: "https://github.com/swiftlang/swift-serialization", .upToNextMinor(from: "0.1.0"))]
   : []
 let serializationProducts: [Target.Dependency] = serializationEnabled
   ? [

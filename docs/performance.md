@@ -32,7 +32,8 @@ The JSON comparisons are opt-in: run
 They require Swift 6.4 and macOS 27. Encoding measures each library's native output buffer; decoding reads the same
 prebuilt UTF-8 bytes. Input setup is outside the measured closures.
 
-One run on an Apple M5 Pro, macOS 27.3, Swift 6.4, release build, with jemalloc disabled (2026-12-30):
+One run on an Apple M5 Pro, macOS 27.3, Swift 6.4 and swift-serialization 0.1.0, release build, with jemalloc
+disabled (2026-12-30):
 
 | 50-header command | Foundation p50 wall (µs) | Serialization p50 wall (µs) |
 |---|---:|---:|
