@@ -32,16 +32,16 @@ The JSON comparisons are opt-in: run
 They require Swift 6.4 and macOS 27. Encoding measures each library's native output buffer; decoding reads the same
 prebuilt UTF-8 bytes. Input setup is outside the measured closures.
 
-One run on an Apple M5 Pro, macOS 27.3, Swift 6.4 and swift-serialization 0.1.0, release build, with jemalloc
-disabled (2026-12-30):
+On an otherwise idle Apple M5 Pro, macOS 27.3, Xcode Swift 6.4.4 and swift-serialization 0.1.2, release build
+(2026-12-30):
 
-| 50-header command | Foundation p50 wall (µs) | Serialization p50 wall (µs) |
+| 50-header command | Foundation: wall p50 / mallocs | Serialization: wall p50 / mallocs |
 |---|---:|---:|
-| Encode | 140.509 (13 samples) | 10.461 (163 samples) |
-| Decode | 298.582 (7 samples) | 27.558 (69 samples) |
+| Encode | 51 µs / 627 | 7.0 µs / 16 |
+| Decode | 62 µs / 547 | 12.4 µs / 31 |
 
-This run was noisy: an earlier run measured Foundation p50s of 89.653 µs for encoding and 153.354 µs for decoding.
-These are observations, not guaranteed speedups. Malloc counts were unavailable with jemalloc disabled.
+Times are from repeated runs, measured without malloc or retain instrumentation, which slows allocation-heavy code;
+mallocs come from a separate pass. These are observations, not guaranteed speedups.
 
 ## Measure a change
 
