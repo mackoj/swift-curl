@@ -4,6 +4,14 @@
   public import Foundation
 #endif
 
+#if SWIFT_CURL_SERIALIZATION
+  #if !SWIFT_CURL_SERIALIZATION_AVAILABLE
+    #error("The Serialization trait requires SWIFT_SERIALIZATION=1 when resolving and building the package.")
+  #else
+    public import Serialization
+  #endif
+#endif
+
 /// A strongly typed model of a `curl` invocation.
 ///
 /// `CURLCommand` is the intermediate representation produced by
@@ -11,11 +19,17 @@
 /// It can be inspected, modified, and finally rendered to a shell command
 /// string with ``render(_:)``.
 ///
+/// With the `Serialization` trait, it also conforms to `CommonSerializable`
+/// and `CommonDeserializable`.
+///
 /// ```swift
 /// var command = try request.curlCommand()
 /// command.options.append(.verbose)
 /// print(command.render(.multiline))
 /// ```
+#if SWIFT_CURL_SERIALIZATION_AVAILABLE
+  @CommonSerializable
+#endif
 public struct CURLCommand: Sendable, Hashable, Codable, CustomStringConvertible {
   /// The executable name, `curl` by default.
   public var executable: String
@@ -29,6 +43,10 @@ public struct CURLCommand: Sendable, Hashable, Codable, CustomStringConvertible 
   /// Bytes that are piped into curl through a `printf … | base64 --decode`
   /// pipeline, so arbitrary binary data (including NUL bytes, which can
   /// never appear in a shell argument) survives the trip through the shell.
+  /// The `Serialization` trait adds the common serialization conformances.
+  #if SWIFT_CURL_SERIALIZATION_AVAILABLE
+    @CommonSerializable
+  #endif
   public enum StandardInput: Sendable, Hashable, Codable {
     /// Base64-encoded payload, decoded with `base64 --decode` before curl
     /// reads it.

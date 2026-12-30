@@ -14,6 +14,7 @@ Convert Foundation's `URLRequest` or swift-http-types' `HTTPRequest` into **safe
 - **Swift 6** language mode, `Sendable` throughout, typed throws, no warnings, and [strict memory safety](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0458-strict-memory-safety.md): bytes are read through bounds-checked `Span`s, and each remaining `unsafe` step states its safety invariant.
 - **Request adapters are opt-in.** The shared core uses FoundationEssentials; the `URLRequest` trait adds full
   Foundation, and the `HTTPRequest` trait adds swift-http-types.
+- **Optional Swift Serialization**: opt in to native serialization and deserialization of the command models.
 - **Injection-safe**: every value is wrapped in single quotes, and embedded quotes are escaped as POSIX `'\''`. Double quotes are never used for quoting.
 - **Verified in real shells**: the test suite runs the generated commands in bash, sh/dash, zsh and ksh, and checks the exact argv curl receives.
 - **Guarded by rules**: [architecture rules](docs/architecture-rules.md) fail the build if any code but `ShellEscaping` writes quoting, or a `$` appears outside `ShellSubstitution`.
@@ -108,6 +109,37 @@ command.render(.init(layout: .multiline(indentation: "    "), flagStyle: .long))
 
 `CURLCommand`, `CURLOption`, `CURLRenderOptions` and `ShellSubstitution` are `Sendable`, `Hashable` and `Codable`.
 
+### Swift Serialization
+
+The optional `Serialization` trait adds swift-serialization 0.1.0 `CommonSerializable` and
+`CommonDeserializable` conformances to those four models and their nested model types. It uses the same JSON
+representation as `Codable`; older render options and substitutions retain their decoding defaults. Invalid
+substitutions are rejected on deserialization. Serialized commands and substitutions may contain secrets: protect
+them like the original request.
+
+This opt-in requires Swift 6.4 and Apple deployment targets 27 or later. Set `SWIFT_SERIALIZATION=1` **for every
+SwiftPM resolve, build, and test invocation**, including those started by Xcode, and select the `Serialization`
+trait. The environment switch raises this package's Apple deployment floors when set, even if the trait is not selected;
+without it the normal Swift 6.2 and deployment requirements remain unchanged. Set the switch in the environment of
+the process launching Xcode as well as command-line tools. Selecting the trait without the switch is an error.
+
+Add `"Serialization"` to the `swift-curl` dependency's traits. To use the JSON format, add
+`.package(url: "https://github.com/swiftlang/swift-serialization", exact: "0.1.0")` and the
+`Serialization` and `SerializationJSON` products to your target. For example:
+
+```swift
+import Serialization
+import SerializationJSON
+import SwiftCURL
+
+let command = CURLCommand(url: "https://example.com", options: [.verbose])
+let bytes = try JSONSerializer().serialize(command)
+let restored = try JSONDeserializer().deserialize(CURLCommand.self, from: bytes.bytes)
+```
+
+The serialized JSON preserves the model, not just its rendered text. The common serialization API also permits
+other formats that implement swift-serialization's common protocols.
+
 ### Keeping secrets out of the command
 
 A `ShellSubstitution` writes every occurrence of a literal as a shell variable, `"$NAME"`, wherever it appears in the URL or an option value. The literal parts stay single-quoted, so the command stays injection-safe, and it runs once the variable is set. In a binary body piped through standard input, the literal is matched on its UTF-8 bytes, and the pipeline becomes `{ printf '%s' '<base64>' | base64 --decode; printf '%s' "$NAME"; …; } | curl …`. A literal can't be empty or contain NUL.
@@ -192,11 +224,13 @@ Presets: `.default` (faithful) and `.logging` (redacts `Authorization`, `Proxy-A
 
 ```bash
 swift test --traits URLRequest,HTTPRequest    # the library's tests
+SWIFT_SERIALIZATION=1 swift test --traits URLRequest,HTTPRequest,Serialization  # Swift 6.4+
 swift build                                   # core without request adapters
 swift build --traits URLRequest               # URLRequest adapter only
 swift build --traits HTTPRequest              # HTTPRequest adapter only
 swift test --package-path Architecture        # architecture rules (macOS)
 swift package --package-path Benchmarks benchmark   # benchmarks (macOS 15, jemalloc)
+SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'JSON (en|de)code command.*'
 ```
 
 Coding conventions are in [CODING_STANDARDS.md](CODING_STANDARDS.md); their mechanical part is enforced by `Architecture/` with [swift-llm-check](https://github.com/mackoj/swift-llm-check) and listed in [docs/architecture-rules.md](docs/architecture-rules.md). Measuring, comparing and profiling are described in [docs/performance.md](docs/performance.md). `site/index.html` is the [website](https://mackoj.github.io/swift-curl/), published by `.github/workflows/pages.yml`.

@@ -1,8 +1,16 @@
+#if SWIFT_CURL_SERIALIZATION_AVAILABLE
+  public import Serialization
+#endif
+
 /// A single `curl` command-line option.
 ///
 /// Each case maps to exactly one curl flag and, when the flag takes one, its
 /// value. Values are always rendered inside single quotes; flags are rendered
 /// bare when they are plain (`-H`, `--data-raw`) and quoted otherwise.
+/// The `Serialization` trait adds the common serialization conformances.
+#if SWIFT_CURL_SERIALIZATION_AVAILABLE
+  @CommonSerializable
+#endif
 public enum CURLOption: Sendable, Hashable, Codable {
   /// `-X, --request <method>`
   case request(String)
@@ -69,7 +77,11 @@ public enum CURLOption: Sendable, Hashable, Codable {
   /// (e.g. `--retry`); otherwise it is quoted like a value.
   case custom(flag: String, value: String?)
 
-  /// How flags are spelled when rendered.
+  /// How flags are spelled when rendered. The `Serialization` trait adds the
+  /// common serialization conformances.
+  #if SWIFT_CURL_SERIALIZATION_AVAILABLE
+    @CommonSerializable
+  #endif
   public enum FlagStyle: String, Sendable, Hashable, Codable, CaseIterable {
     /// Prefer short flags (`-H`, `-X`, `-b`) when curl has one.
     case short

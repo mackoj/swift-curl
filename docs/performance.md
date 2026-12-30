@@ -25,6 +25,22 @@ Each benchmark reports wall clock, CPU time, mallocs, peak resident memory and r
 | Render, encoded substitutions | a request carrying a token raw, in Basic auth and percent-encoded (per operation) |
 | Render, 1 MB JSON body, substitution | a substitution over the 1 MB text body |
 | Render, 64 KB binary body, substitution | a token inside a piped binary body, every 4 KB |
+| JSON encode/decode command, Foundation / Serialization | `CURLCommand` with 50 headers, encoded or decoded by Foundation Codable and swift-serialization; the decoders use the same JSON |
+
+The JSON comparisons are opt-in: run
+`SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'JSON (en|de)code command.*'`.
+They require Swift 6.4 and macOS 27. Encoding measures each library's native output buffer; decoding reads the same
+prebuilt UTF-8 bytes. Input setup is outside the measured closures.
+
+One run on an Apple M5 Pro, macOS 27.3, Swift 6.4, release build, with jemalloc disabled (2026-12-30):
+
+| 50-header command | Foundation p50 wall (µs) | Serialization p50 wall (µs) |
+|---|---:|---:|
+| Encode | 140.509 (13 samples) | 10.461 (163 samples) |
+| Decode | 298.582 (7 samples) | 27.558 (69 samples) |
+
+This run was noisy: an earlier run measured Foundation p50s of 89.653 µs for encoding and 153.354 µs for decoding.
+These are observations, not guaranteed speedups. Malloc counts were unavailable with jemalloc disabled.
 
 ## Measure a change
 
